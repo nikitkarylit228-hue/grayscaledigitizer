@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Grayscale Digitizer PRO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Consolas', monospace;
+            padding: 15px;
+        }
+        .container {
+            background: #141414;
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 0 60px rgba(0, 255, 136, 0.06);
+            max-width: 1200px;
+            width: 100%;
+            border: 1px solid #2a2a2a;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        h1 {
+            color: #00ff88;
+            font-size: 26px;
+            font-weight: 300;
+            letter-spacing: 3px;
+        }
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .header-controls label {
+            color: #888;
+            font-size: 13px;
+        }
+        .header-controls input[type="number"] {
+            background: #222;
+            border: 1px solid #333;
+            color: #00ff88;
+            padding: 4px 8px;
+            border-radius: 6px;
+            width: 50px;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            text-align: center;
+        }
+        .header-controls input[type="number"]:focus {
+            outline: none;
+            border-color: #00ff88;
+        }
+
+        .upload-zone {
+            border: 2px dashed #2a2a2a;
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #0d0d0d;
+            margin-bottom: 18px;
+        }
+        .upload-zone:hover {
+            border-color: #00ff88;
+            background: #151515;
+            transform: scale(1.005);
+        }
+        .upload-zone input { display: none; }
+        .upload-zone p { color: #888; font-size: 16px; }
+        .upload-zone .small { color: #444; font-size: 12px; }
+
+        .canvas-container {
+            background: #000;
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid #222;
+            overflow: auto;
+            position: relative;
+            text-align: center;
+        }
+        #mainCanvas {
+            width: 100%;
+            height: auto;
+            max-width: 100%;
+            image-rendering: pixelated;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+            cursor: crosshair;
+            background: #000;
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #0d0d0d;
+            border-radius: 12px;
+            border: 1px solid #1e1e1e;
+        }
+        .info-bar .stat {
+            color: #666;
+            font-size: 13px;
+        }
+        .info-bar .stat .val {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        .info-bar .stat .dim {
+            color: #444;
+            font-size: 11px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #222;
+            border: none;
+            color: #ccc;
+            padding: 8px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid #2a2a2a;
+        }
+        .btn:hover {
+            background: #00ff88;
+            color: #0a0a0a;
+            border-color: #00ff88;
+            transform: scale(1.02);
+        }
+        .btn-danger {
+            background: #331111;
+            border-color: #441111;
+        }
+        .btn-danger:hover {
+            background: #ff3333;
+            color: #fff;
+            border-color: #ff3333;
+        }
+        .btn-primary {
+            background: #003322;
+            border-color: #004433;
+        }
+        .btn-primary:hover {
+            background: #00ff88;
+            color: #0a0a0a;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 8px 14px;
+            background: #0d0d0d;
+            border-radius: 10px;
+            border: 1px solid #1a1a1a;
+        }
+        .status-bar .msg {
+            color: #666;
+            font-size: 13px;
+        }
+        .status-bar .msg .highlight {
+            color: #00ff88;
+        }
+        .status-bar .coords {
+            color: #444;
+            font-size: 12px;
+            font-family: 'Consolas', monospace;
+        }
+
+        .tooltip {
+            position: fixed;
+            background: rgba(0,0,0,0.9);
+            color: #00ff88;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Consolas', monospace;
+            pointer-events: none;
+            border: 1px solid #00ff88;
+            box-shadow: 0 0 20px rgba(0,255,136,0.15);
+            display: none;
+            z-index: 999;
+        }
+
+        @media (max-width: 700px) {
+            .container { padding: 12px; }
+            .header { flex-direction: column; align-items: stretch; }
+            h1 { font-size: 20px; text-align: center; }
+            .info-bar { flex-direction: column; align-items: stretch; text-align: center; }
+            .btn-group { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>◈ GRAYSCALE DIGITIZER</h1>
+        <div class="header-controls">
+            <label>Уровни:
+                <input type="number" id="levelInput" value="10" min="2" max="20">
+            </label>
+            <button class="btn btn-primary" id="applyLevelsBtn">Применить</button>
+        </div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone">
+        <p>📁 Нажми или перетащи фото</p>
+        <div class="small">JPG, PNG, BMP, WEBP — любое разрешение</div>
+        <input type="file" id="fileInput" accept="image/*">
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <div class="info-bar">
+        <span class="stat">📐 <span class="val" id="sizeDisplay">0×0</span> <span class="dim">px</span></span>
+        <span class="stat">🎨 <span class="val" id="levelDisplay">10</span> <span class="dim">уровней</span></span>
+        <span class="stat">🧩 <span class="val" id="cellDisplay">0</span> <span class="dim">ячеек</span></span>
+        <span class="stat">🔍 <span class="val" id="zoomDisplay">100%</span></span>
+        <div class="btn-group">
+            <button class="btn" id="copyBtn">📋 Копировать матрицу</button>
+            <button class="btn" id="saveBtn">💾 Скачать .txt</button>
+            <button class="btn btn-danger" id="clearBtn">✕ Очистить</button>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <span class="msg" id="statusMsg">⚡ Загрузи изображение — цифры появятся в каждой ячейке</span>
+        <span class="coords" id="coordsDisplay">x: — y: —</span>
+    </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+    // ================================================================
+    //  SWILL GRAYSCALE DIGITIZER PRO — максимальная читаемость
+    // ================================================================
+
+    const fileInput = document.getElementById('fileInput');
+    const uploadZone = document.getElementById('uploadZone');
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('tooltip');
+
+    const sizeDisplay = document.getElementById('sizeDisplay');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const cellDisplay = document.getElementById('cellDisplay');
+    const zoomDisplay = document.getElementById('zoomDisplay');
+    const coordsDisplay = document.getElementById('coordsDisplay');
+    const statusMsg = document.getElementById('statusMsg');
+
+    const levelInput = document.getElementById('levelInput');
+    const applyLevelsBtn = document.getElementById('applyLevelsBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let currentMatrix = null;
+    let currentWidth = 0;
+    let currentHeight = 0;
+    let currentLevels = 10;
+    let displayW = 0;
+    let displayH = 0;
+    let cellSize = 0;
+
+    // --- ЗАГРУЗКА ---
+    uploadZone.addEventListener('click', () => fileInput.click());
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#00ff88'; });
+    uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = '#2a2a2a'; });
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.style.borderColor = '#2a2a2a';
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            handleFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    // --- ПРИМЕНЕНИЕ УРОВНЕЙ ---
+    applyLevelsBtn.addEventListener('click', () => {
+        let val = parseInt(levelInput.value);
+        if (isNaN(val) || val < 2) val = 2;
+        if (val > 20) val = 20;
+        levelInput.value = val;
+        currentLevels = val;
+        if (currentMatrix) {
+            // Пересчитываем с новым количеством уровней
+            reprocessWithLevels(currentLevels);
+        } else {
+            levelDisplay.textContent = currentLevels;
+            statusMsg.textContent = `✅ Уровней: ${currentLevels}`;
+        }
+    });
+
+    // --- ОБРАБОТКА ---
+    function handleFile(file) {
+        if (!file.type.startsWith('image/')) {
+            statusMsg.textContent = '❌ Это не изображение';
+            return;
+        }
+        statusMsg.textContent = '⏳ Обработка...';
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                processImage(img, currentLevels);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function processImage(img, levels) {
+        const w = img.width;
+        const h = img.height;
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = w;
+        tempCanvas.height = h;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.drawImage(img, 0, 0);
+        const imageData = tempCtx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+
+        const step = 255 / (levels - 1);
+        const matrix = [];
+        for (let y = 0; y < h; y++) {
+            const row = [];
+            for (let x = 0; x < w; x++) {
+                const idx = (y * w + x) * 4;
+                const gray = 0.299 * data[idx] + 0.587 * data[idx+1] + 0.114 * data[idx+2];
+                let val = Math.round(gray / step);
+                val = Math.min(Math.max(val, 0), levels - 1);
+                row.push(val);
+            }
+            matrix.push(row);
+        }
+
+        currentMatrix = matrix;
+        currentWidth = w;
+        currentHeight = h;
+        currentLevels = levels;
+
+        drawFullCanvas(matrix, w, h, levels);
+        updateStats(w, h, levels);
+        statusMsg.textContent = `✅ Готово: ${w}×${h} пикселей, ${levels} уровней`;
+    }
+
+    function reprocessWithLevels(levels) {
+        if (!currentMatrix) return;
+        // Переквантуем существующую матрицу
+        const oldMatrix = currentMatrix;
+        const w = currentWidth;
+        const h = currentHeight;
+        const stepOld = 255 / (currentLevels - 1);
+        const stepNew = 255 / (levels - 1);
+
+        const newMatrix = [];
+        for (let y = 0; y < h; y++) {
+            const row = [];
+            for (let x = 0; x < w; x++) {
+                // Восстанавливаем приблизительную яркость
+                const brightness = oldMatrix[y][x] * stepOld;
+                let val = Math.round(brightness / stepNew);
+                val = Math.min(Math.max(val, 0), levels - 1);
+                row.push(val);
+            }
+            newMatrix.push(row);
+        }
+
+        currentMatrix = newMatrix;
+        currentLevels = levels;
+        drawFullCanvas(newMatrix, w, h, levels);
+        updateStats(w, h, levels);
+        statusMsg.textContent = `✅ Уровней изменено на ${levels}, матрица пересчитана`;
+    }
+
+    // --- ОТРИСОВКА С ОГРОМНЫМИ ЦИФРАМИ ---
+    function drawFullCanvas(matrix, w, h, levels) {
+        // Определяем оптимальный размер для отображения
+        const MAX_DISPLAY = 55; // Максимум ячеек по одной стороне для читаемости
+        let dispW = w;
+        let dispH = h;
+
+        if (w > MAX_DISPLAY || h > MAX_DISPLAY) {
+            const scale = Math.min(MAX_DISPLAY / w, MAX_DISPLAY / h);
+            dispW = Math.floor(w * scale);
+            dispH = Math.floor(h * scale);
+            if (dispW < 1) dispW = 1;
+            if (dispH < 1) dispH = 1;
+        }
+
+        displayW = dispW;
+        displayH = dispH;
+
+        // Размер канваса — фиксированный для чёткости
+        const canvasSize = 900;
+        cellSize = Math.floor(canvasSize / Math.max(dispW, dispH));
+        // Минимальный размер ячейки для читаемости
+        if (cellSize < 12) cellSize = 12;
+        const finalSize = cellSize * Math.max(dispW, dispH);
+
+        canvas.width = finalSize;
+        canvas.height = finalSize;
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+
+        ctx.clearRect(0, 0, finalSize, finalSize);
+
+        // Палитра
+        const palette = [];
+        for (let i = 0; i < levels; i++) {
+            const v = Math.round(i * (255 / (levels - 1)));
+            palette.push(`rgb(${v},${v},${v})`);
+        }
+
+        // Отрисовка
+        for (let y = 0; y < dispH; y++) {
+            for (let x = 0; x < dispW; x++) {
+                const srcX = Math.floor(x * w / dispW);
+                const srcY = Math.floor(y * h / dispH);
+                const val = matrix[srcY][srcX];
+
+                const px = x * cellSize;
+                const py = y * cellSize;
+
+                // Фон
+                ctx.fillStyle = palette[val];
+                ctx.fillRect(px, py, cellSize, cellSize);
+
+                // Рамка
+                ctx.strokeStyle = '#1a1a1a';
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(px, py, cellSize, cellSize);
+
+                // --- ОГРОМНАЯ ЦИФРА ---
+                const brightness = val * (255 / (levels - 1));
+                const isDark = brightness < 128;
+
+                // Размер шрифта — почти вся ячейка
+                let fontSize = cellSize * 0.85;
+                fontSize = Math.max(14, Math.min(fontSize, cellSize * 1.0));
+
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Белая обводка для контраста
+                ctx.shadowColor = isDark ? '#000' : '#fff';
+                ctx.shadowBlur = 4;
+
+                // Основной цвет
+                ctx.fillStyle = isDark ? '#ffffff' : '#000000';
+                ctx.font = `bold ${Math.floor(fontSize)}px 'Consolas', 'Courier New', monospace`;
+
+                // Рисуем цифру
+                ctx.fillText(val, px + cellSize/2, py + cellSize/2 + 1);
+
+                // Вторая обводка для надёжности
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = isDark ? '#000000' : '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.strokeText(val, px + cellSize/2, py + cellSize/2 + 1);
+                ctx.fillText(val, px + cellSize/2, py + cellSize/2 + 1);
+            }
+        }
+
+        // Подпись если обрезано
+        if (w > dispW || h > dispH) {
+            ctx.fillStyle = 'rgba(0,0,0,0.8)';
+            ctx.fillRect(0, finalSize - 34, finalSize, 34);
+            ctx.fillStyle = '#00ff88';
+            ctx.font = '14px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowBlur = 0;
+            ctx.fillText(`Показано ${dispW}×${dispH} из ${w}×${h} (полная матрица сохраняется)`, finalSize/2, finalSize - 16);
+        }
+
+        // Обновляем зум
+        const zoom = Math.round((cellSize * Math.max(dispW, dispH)) / Math.max(w, h) * 100);
+        zoomDisplay.textContent = zoom + '%';
+    }
+
+    function updateStats(w, h, levels) {
+        sizeDisplay.textContent = `${w}×${h}`;
+        levelDisplay.textContent = levels;
+        cellDisplay.textContent = (w * h).toLocaleString();
+    }
+
+    // --- КОПИРОВАТЬ МАТРИЦУ ---
+    copyBtn.addEventListener('click', () => {
+        if (!currentMatrix) {
+            statusMsg.textContent = '⚠️ Сначала загрузи фото';
+            return;
+        }
+        let lines = [];
+        for (let y = 0; y < currentHeight; y++) {
+            lines.push(currentMatrix[y].join(' '));
+        }
+        const text = lines.join('\n');
+        navigator.clipboard.writeText(text).then(() => {
+            statusMsg.textContent = `📋 Матрица ${currentWidth}×${currentHeight} скопирована в буфер`;
+        }).catch(() => {
+            // Fallback
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            statusMsg.textContent = `📋 Матрица скопирована (fallback)`;
+        });
+    });
+
+    // --- СОХРАНИТЬ .TXT ---
+    saveBtn.addEventListener('click', () => {
+        if (!currentMatrix) {
+            statusMsg.textContent = '⚠️ Сначала загрузи фото';
+            return;
+        }
+        let lines = [];
+        for (let y = 0; y < currentHeight; y++) {
+            lines.push(currentMatrix[y].join(' '));
+        }
+        const output = lines.join('\n');
+
+        const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `matrix_${currentWidth}x${currentHeight}_${currentLevels}levels.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+        statusMsg.textContent = `💾 Матрица ${currentWidth}×${currentHeight} сохранена`;
+    });
+
+    // --- ОЧИСТКА ---
+    clearBtn.addEventListener('click', () => {
+        currentMatrix = null;
+        currentWidth = 0;
+        currentHeight = 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 0;
+        canvas.height = 0;
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+        sizeDisplay.textContent = '0×0';
+        levelDisplay.textContent = currentLevels;
+        cellDisplay.textContent = '0';
+        zoomDisplay.textContent = '100%';
+        statusMsg.textContent = '🧹 Очищено. Загрузи новое фото.';
+        fileInput.value = '';
+        coordsDisplay.textContent = 'x: — y: —';
+    });
+
+    // --- ХОВЕР НА КАНВАСЕ (показывает номер ячейки) ---
+    canvas.addEventListener('mousemove', (e) => {
+        if (!currentMatrix) {
+            tooltip.style.display = 'none';
+            coordsDisplay.textContent = 'x: — y: —';
+            return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+
+        const col = Math.floor(mouseX / cellSize);
+        const row = Math.floor(mouseY / cellSize);
+
+        if (col >= 0 && col < displayW && row >= 0 && row < displayH) {
+            const srcX = Math.floor(col * currentWidth / displayW);
+            const srcY = Math.floor(row * currentHeight / displayH);
+            const val = currentMatrix[srcY][srcX];
+
+            coordsDisplay.textContent = `x:${srcX} y:${srcY} → ${val}`;
+
+            // Всплывающая подсказка
+            tooltip.style.display = 'block';
+            tooltip.style.left = (e.clientX + 15) + 'px';
+            tooltip.style.top = (e.clientY - 20) + 'px';
+            tooltip.textContent = `[${srcX},${srcY}] = ${val}`;
+        } else {
+            tooltip.style.display = 'none';
+            coordsDisplay.textContent = 'x: — y: —';
+        }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+        coordsDisplay.textContent = 'x: — y: —';
+    });
+
+    // --- СТАРТ ---
+    levelDisplay.textContent = currentLevels;
+    statusMsg.textContent = '⚡ Загрузи изображение — цифры появятся в каждой ячейке';
+</script>
+</body>
+</html>
